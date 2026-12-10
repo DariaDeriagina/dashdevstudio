@@ -3593,7 +3593,7 @@ body.is-first-load.is-loaded [data-hero] .button {
 
 @media (max-width: 1024px) {
   .hero-statement {
-    padding-top: 120px;
+    padding-top: 152px;
     padding-bottom: 56px;
   }
 
@@ -3669,7 +3669,7 @@ body.is-first-load.is-loaded [data-hero] .button {
 
   /* HERO */
   .hero-statement {
-    padding-top: 96px;
+    padding-top: 128px;
     padding-bottom: 42px;
   }
 
@@ -4035,7 +4035,7 @@ body.is-first-load.is-loaded [data-hero] .button {
 
 @media (max-width: 480px) {
   .hero-statement {
-    padding-top: 86px;
+    padding-top: 118px;
     padding-bottom: 36px;
   }
 

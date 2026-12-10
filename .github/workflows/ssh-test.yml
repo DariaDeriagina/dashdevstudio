@@ -1,0 +1,64 @@
+name: SiteGround SSH test
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ssh-test:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Verify SSH connection to SiteGround
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          : "${SSH_PRIVATE_KEY:?Missing SSH_PRIVATE_KEY}"
+          : "${SSH_HOST:?Missing SSH_HOST}"
+          : "${SSH_USER:?Missing SSH_USER}"
+          : "${SSH_PORT:?Missing SSH_PORT}"
+          : "${SSH_PASSPHRASE:?Missing SSH_PASSPHRASE}"
+          : "${SSH_KNOWN_HOSTS:?Missing SSH_KNOWN_HOSTS}"
+
+          umask 077
+          ssh_dir="$(mktemp -d "${RUNNER_TEMP}/siteground-ssh.XXXXXXXX")"
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+
+          cat > "$ssh_dir/askpass" <<'ASKPASS'
+          #!/bin/sh
+          printf '%s\n' "$SSH_PASSPHRASE"
+          ASKPASS
+          chmod 700 "$ssh_dir/askpass"
+          export SSH_ASKPASS="$ssh_dir/askpass"
+          export SSH_ASKPASS_REQUIRE=force
+
+          if ssh -F /dev/null -n -T \
+            -i "$ssh_dir/key" \
+            -p "$SSH_PORT" \
+            -l "$SSH_USER" \
+            -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o UpdateHostKeys=no \
+            -o IdentitiesOnly=yes \
+            -o PreferredAuthentications=publickey \
+            -- "$SSH_HOST" 'whoami && pwd && ls' >/dev/null 2>&1; then
+            echo "SSH verification succeeded. whoami, pwd, and ls completed."
+          else
+            echo "::error::SSH verification failed. Check the trusted host key, credentials, and server reachability."
+            exit 1
+          fi

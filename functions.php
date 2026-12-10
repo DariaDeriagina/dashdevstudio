@@ -11,29 +11,6 @@
 require_once get_template_directory() . '/inc/seo.php';
 
 /* =========================
-   Cleanup: remove retired articles only
-   (keep-list — add new slugs here when publishing)
-========================= */
-add_action('init', function() {
-  $keep_slugs = [
-    'motion-animation-web-design',
-    'why-i-start-with-a-moodboard',
-  ];
-
-  $old_articles = get_posts([
-    'post_type' => 'article',
-    'numberposts' => -1,
-    'post_status' => 'any',
-  ]);
-
-  foreach ($old_articles as $old) {
-    if (!in_array($old->post_name, $keep_slugs, true)) {
-      wp_delete_post($old->ID, true);
-    }
-  }
-}, 21); // Runs after article creation (priority 20)
-
-/* =========================
    One-time content fixes on existing articles
 ========================= */
 add_action('init', function() {
